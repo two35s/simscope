@@ -1,0 +1,96 @@
+[
+  {
+    "device": {
+      "summary": {
+        "bus": 20,
+        "address": 4,
+        "port_numbers": [
+          2
+        ],
+        "vendor_id": 4817,
+        "product_id": 4099,
+        "speed": 3
+      },
+      "descriptor": {
+        "bcd_usb": 512,
+        "device_class": 0,
+        "device_subclass": 0,
+        "device_protocol": 0,
+        "max_packet_size0": 64,
+        "vendor_id": 4817,
+        "product_id": 4099,
+        "bcd_device": 0,
+        "manufacturer_index": 3,
+        "product_index": 2,
+        "serial_index": 0,
+        "num_configurations": 1
+      },
+      "manufacturer": "HUAWEI Technology",
+      "product": "HUAWEI Mobile",
+      "serial_number": null,
+      "configurations": [
+        {
+          "value": 1,
+          "attributes": 224,
+          "max_power_ma": 500,
+          "interfaces": [
+            {
+              "number": 0,
+              "alternate_setting": 0,
+              "class_code": 255,
+              "subclass": 255,
+              "protocol": 255,
+              "endpoints": [
+                {
+                  "address": 129,
+                  "attributes": 2,
+                  "max_packet_size": 512,
+                  "interval": 32
+                },
+                {
+                  "address": 1,
+                  "attributes": 2,
+                  "max_packet_size": 512,
+                  "interval": 32
+                }
+              ]
+            },
+            {
+              "number": 1,
+              "alternate_setting": 0,
+              "class_code": 255,
+              "subclass": 255,
+              "protocol": 255,
+              "endpoints": [
+                {
+                  "address": 130,
+                  "attributes": 2,
+                  "max_packet_size": 512,
+                  "interval": 32
+                },
+                {
+                  "address": 2,
+                  "attributes": 2,
+                  "max_packet_size": 512,
+                  "interval": 32
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "raw_device_descriptor": "1201000200000040d1120310000003020001",
+      "raw_configuration_descriptors": [
+        "09023700020101e0fa0904000002ffffff0007058102000220070501020002200904010002ffffff000705820200022007050202000220"
+      ]
+    },
+    "identification": {
+      "vendor": "HUAWEI",
+      "model": "USB modem (E220/1003)",
+      "mode": "modem",
+      "notes": [
+        "Recognized post-switch 12d1:1003 profile (2x FF/FF/FF bulk interfaces)."
+      ]
+    }
+  }
+]
