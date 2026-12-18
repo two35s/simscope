@@ -432,7 +432,7 @@ class ModeSwitcher:
             event_log=self._event_log,
         )
 
-    def confirm(self, *, timeout: float = 20.0, poll_interval: float = 0.25) -> SwitchOutcome:
+    def confirm(self, *, timeout: float = 60.0, poll_interval: float = 0.25) -> SwitchOutcome:
         plan = self.plan()
         started = self._clock()
         helper_result: dict[str, Any] | None = None

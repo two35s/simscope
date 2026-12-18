@@ -566,3 +566,62 @@ def test_1446_to_1003_transition_and_already_switched_guard(tmp_path):
     backend.devices = [target_summary]
     with pytest.raises(SwitchError, match="already in switched modem mode"):
         switcher.plan()
+
+
+def test_disable_libusb_exit_detaches_finalizer(monkeypatch):
+    from usb.backend import libusb1
+
+    from simscope.usb.libusb_backend import disable_libusb_exit
+
+    class FakeFinalizer:
+        def __init__(self):
+            self.detached = False
+
+        def detach(self):
+            self.detached = True
+
+    fake = FakeFinalizer()
+    monkeypatch.setattr(libusb1, "_lib_object", SimpleNamespace(_finalizer=fake), raising=False)
+    assert disable_libusb_exit() is True
+    assert fake.detached is True
+
+
+def test_disable_libusb_exit_tolerates_missing_backend(monkeypatch):
+    from usb.backend import libusb1
+
+    from simscope.usb.libusb_backend import disable_libusb_exit
+
+    monkeypatch.setattr(libusb1, "_lib_object", None, raising=False)
+    assert disable_libusb_exit() is False
+
+
+def test_cli_switch_calls_disable_libusb_exit_on_error(monkeypatch):
+    from typer.testing import CliRunner
+
+    from simscope import cli
+
+    called = []
+
+    class FailingSwitcher:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def plan(self):
+            raise SwitchError("no device")
+
+    monkeypatch.setattr(cli, "ModeSwitcher", FailingSwitcher)
+    monkeypatch.setattr(cli, "disable_libusb_exit", lambda: called.append(True))
+    result = CliRunner().invoke(cli.app, ["usb", "switch", "--dry-run"])
+    assert result.exit_code == 1
+    assert called == [True]
+
+
+def test_cli_switch_timeout_default_is_60_seconds():
+    from typer.testing import CliRunner
+
+    from simscope.cli import app
+
+    result = CliRunner().invoke(app, ["usb", "switch", "--help"])
+    assert result.exit_code == 0
+    assert "[default: 60.0]" in result.output
+    assert "--timeout" in result.output

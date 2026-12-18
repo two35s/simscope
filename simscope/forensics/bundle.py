@@ -4,9 +4,11 @@ import hashlib
 import html
 import json
 import os
+import shutil
 import subprocess
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +19,33 @@ from simscope.usb.models import DeviceInfo
 TOOL_NAME = "SIMScope"
 TOOL_VERSION = "0.2.0"
 DEFAULT_KEY_DIR = Path.home() / ".simscope" / "keys"
+_OPENSSL_CANDIDATES = (
+    "/usr/local/bin/openssl",
+    "/usr/local/opt/openssl@3/bin/openssl",
+    "/usr/local/opt/openssl/bin/openssl",
+    "/opt/homebrew/bin/openssl",
+    "/opt/homebrew/opt/openssl@3/bin/openssl",
+)
+
+
+@lru_cache(maxsize=1)
+def _openssl_bin() -> str:
+    """Find an OpenSSL binary that supports Ed25519. macOS /usr/bin/openssl is LibreSSL."""
+    override = os.environ.get("SIMSCOPE_OPENSSL")
+    candidates = [override] if override else []
+    candidates.extend([shutil.which("openssl"), *_OPENSSL_CANDIDATES])
+    for candidate in candidates:
+        if not candidate or not Path(candidate).is_file():
+            continue
+        try:
+            proc = subprocess.run([candidate, "version"], capture_output=True, text=True, timeout=10)
+        except OSError:
+            continue
+        if proc.returncode == 0 and "OpenSSL" in proc.stdout and "LibreSSL" not in proc.stdout:
+            return candidate
+    raise RuntimeError(
+        "no OpenSSL 3+ binary found for Ed25519 signing; install OpenSSL or set SIMSCOPE_OPENSSL"
+    )
 
 
 @dataclass(frozen=True)
@@ -89,7 +118,7 @@ def ensure_signing_keypair(key_dir: Path = DEFAULT_KEY_DIR) -> tuple[Path, Path]
     pub = key_dir / "ed25519_public.pem"
     if not priv.is_file():
         subprocess.run(
-            ["openssl", "genpkey", "-algorithm", "Ed25519", "-out", str(priv)],
+            [_openssl_bin(), "genpkey", "-algorithm", "Ed25519", "-out", str(priv)],
             check=True,
             capture_output=True,
             text=True,
@@ -97,7 +126,7 @@ def ensure_signing_keypair(key_dir: Path = DEFAULT_KEY_DIR) -> tuple[Path, Path]
         _chmod_file(priv)
     if not pub.is_file():
         subprocess.run(
-            ["openssl", "pkey", "-in", str(priv), "-pubout", "-out", str(pub)],
+            [_openssl_bin(), "pkey", "-in", str(priv), "-pubout", "-out", str(pub)],
             check=True,
             capture_output=True,
             text=True,
@@ -111,7 +140,7 @@ def sign_manifest(manifest_path: Path, private_key_path: Path) -> Path:
     sig_path = manifest_path.with_suffix(".json.sig")
     subprocess.run(
         [
-            "openssl",
+            _openssl_bin(),
             "pkeyutl",
             "-sign",
             "-inkey",
@@ -138,7 +167,7 @@ def verify_signature(manifest_path: Path, sig_path: Path, public_key_path: Path)
         return False, f"public key not found: {public_key_path}"
     proc = subprocess.run(
         [
-            "openssl",
+            _openssl_bin(),
             "pkeyutl",
             "-verify",
             "-pubin",

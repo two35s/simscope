@@ -12,6 +12,32 @@ _DESCRIPTOR_CONFIGURATION = 0x02
 _DESCRIPTOR_STRING = 0x03
 
 
+def disable_libusb_exit() -> bool:
+    """Stop pyusb from calling libusb_exit() at interpreter shutdown.
+
+    On macOS, libusb_exit() can deadlock after a device detaches and re-enumerates
+    (upstream libusb Darwin hotplug shutdown deadlock). The OS frees the libusb
+    context when the process exits, so skipping this finalizer is safe for a CLI
+    command that is about to exit.
+
+    pyusb has no public API for this, so the lookup is guarded: if pyusb internals
+    change, the function does nothing and returns False. Returns True when a
+    finalizer was detached.
+    """
+    try:
+        from usb.backend import libusb1
+
+        backend = getattr(libusb1, "_lib_object", None)
+        finalizer = getattr(backend, "_finalizer", None)
+        detach = getattr(finalizer, "detach", None)
+        if not callable(detach):
+            return False
+        detach()
+        return True
+    except Exception:
+        return False
+
+
 class LibusbBackend:
     """Read-only USB backend using libusb via pyusb (no kext, no root on macOS)."""
 
